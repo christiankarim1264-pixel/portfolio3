@@ -304,13 +304,14 @@ export default function Room() {
 // "Turn your device to landscape" banner, just under the Menu button.
 // It only shows while the screen is taller than it is wide (portrait: in Tailwind), so turning the phone hides it.
 // The X hides it until the page is reloaded. z-10: above the room, below the popups (z-20) and the menu (z-40).
+// top = 1rem above the button + the button (2.75rem, grown by --menu-scale on tablets) + a 0.5rem gap.
 function RotateHint() {
   const [closed, setClosed] = useState(false);
   if (closed) return null;
   return (
     <div
       role='status'
-      className='absolute left-4 right-4 top-17 z-10 hidden items-center gap-3 rounded-xl bg-[#11151b]/95 py-3 pl-4 pr-2
+      className='absolute left-4 right-4 top-[calc(1.5rem+2.75rem*var(--menu-scale))] z-10 hidden items-center gap-3 rounded-xl bg-[#11151b]/95 py-3 pl-4 pr-2
         font-sans text-[#f3ece1] shadow-[0_12px_32px_rgb(0_0_0/0.5)] ring-1 ring-[#262b34] backdrop-blur portrait:flex'
     >
       {/* a phone turning sideways */}

@@ -5,6 +5,31 @@
   --foreground: #171717;
 }
 
+/* Size of the Menu button (--menu-scale) and of the menu once it's open (--menu-panel-scale), used in
+   SiteMenu.tsx; the landscape banner moves with the button. Both grow smoothly with the screen:
+
+   --menu-scale       = screen width / 768px, between 1 and 2  (768 wide = 1x, 1152 = 1.5x, 1536 and up = 2x)
+                        but also at most screen height / 480px, so short screens (laptops) don't get a huge button
+   --menu-panel-scale = screen width / 1280px, between 1 and 1.5 (1280 wide = 1x, 1920 and up = 1.5x)
+
+   tan(atan2(A, B)) is just A / B as a plain number. (CSS can't write 100vw / 768px directly in every browser yet;
+   this trick works in all current ones.)
+   Phones (also sideways: they're less than 600px tall) stay at 1. Touch tablets like iPads stop at 1.5 / 1.
+   The later rule wins when both match, so keep this order. */
+:root { --menu-scale: 1; --menu-panel-scale: 1; }
+@media (min-width: 768px) and (min-height: 600px) {
+  :root {
+    --menu-scale: clamp(1, min(tan(atan2(100vw, 768px)), tan(atan2(100vh, 480px))), 2);
+    --menu-panel-scale: clamp(1, tan(atan2(100vw, 1280px)), 1.5);
+  }
+}
+@media (min-width: 768px) and (min-height: 600px) and (pointer: coarse) {
+  :root {
+    --menu-scale: clamp(1, min(tan(atan2(100vw, 768px)), tan(atan2(100vh, 480px))), 1.5);
+    --menu-panel-scale: 1;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

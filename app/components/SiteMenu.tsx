@@ -17,6 +17,10 @@ const ITEMS: { section: MenuSection; title: string; detail: string }[] = [
 
 const EMAIL = 'christiankarim1264@gmail.com';
 
+// the look shared by the Menu button and the Projects button next to it
+const pill = `flex h-11 items-center gap-2.5 whitespace-nowrap rounded-full bg-[#151920]/85 pl-3.5 pr-4 text-sm font-semibold text-[#f3ece1]
+  shadow-[0_8px_24px_rgb(0_0_0/0.45)] ring-1 ring-[#2a2f38] backdrop-blur transition-colors hover:bg-[#1c212a]`;
+
 const LINKS = [
   { label: 'GitHub', href: 'https://github.com/christiankarim1264-pixel' },
   { label: 'LinkedIn', href: 'https://linkedin.com/in/christian-karim-8a0b8a3b8' },
@@ -59,32 +63,50 @@ export default function SiteMenu({ onOpen }: { onOpen: (section: MenuSection) =>
 
   return (
     <div ref={root} className='absolute left-4 top-4 z-40 font-sans'>
-      {/* the button: three lines that turn into an X while open */}
-      <button
-        type='button'
-        aria-expanded={open}
-        aria-controls='site-menu'
-        aria-label={open ? 'Close menu' : 'Open menu'}
-        onClick={() => setOpen((o) => !o)}
-        className='flex h-11 items-center gap-2.5 rounded-full bg-[#151920]/85 pl-3.5 pr-4 text-sm font-semibold text-[#f3ece1]
-          shadow-[0_8px_24px_rgb(0_0_0/0.45)] ring-1 ring-[#2a2f38] backdrop-blur transition-colors hover:bg-[#1c212a]'
-      >
-        <span className='relative block h-3.5 w-4.5' aria-hidden>
-          <span className={`absolute left-0 h-0.5 w-full rounded bg-current transition-transform duration-200 ${open ? 'top-1.5 rotate-45' : 'top-0'}`} />
-          <span className={`absolute left-0 top-1.5 h-0.5 w-full rounded bg-current transition-opacity duration-200 ${open ? 'opacity-0' : ''}`} />
-          <span className={`absolute left-0 h-0.5 w-full rounded bg-current transition-transform duration-200 ${open ? 'top-1.5 -rotate-45' : 'top-3'}`} />
-        </span>
-        Menu
-      </button>
+      {/* the two buttons side by side; zoom grows everything inside each one (text, lines, padding) by --menu-scale,
+          set in globals.css per screen size */}
+      <div className='flex items-center gap-2 [zoom:var(--menu-scale)]'>
+        {/* the menu button: three lines that turn into an X while open */}
+        <button
+          type='button'
+          aria-expanded={open}
+          aria-controls='site-menu'
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          onClick={() => setOpen((o) => !o)}
+          className={pill}
+        >
+          <span className='relative block h-3.5 w-4.5' aria-hidden>
+            <span className={`absolute left-0 h-0.5 w-full rounded bg-current transition-transform duration-200 ${open ? 'top-1.5 rotate-45' : 'top-0'}`} />
+            <span className={`absolute left-0 top-1.5 h-0.5 w-full rounded bg-current transition-opacity duration-200 ${open ? 'opacity-0' : ''}`} />
+            <span className={`absolute left-0 h-0.5 w-full rounded bg-current transition-transform duration-200 ${open ? 'top-1.5 -rotate-45' : 'top-3'}`} />
+          </span>
+          Menu
+        </button>
+        {/* shortcut: straight to the computer with the Files window open (same as "Projects and Certificates" in the menu) */}
+        <button
+          type='button'
+          onClick={() => { setOpen(false); onOpen('computer'); }}
+          className={pill}
+        >
+          {/* a folder */}
+          <svg viewBox='0 0 24 24' aria-hidden className='size-4.5 shrink-0' fill='none' stroke='currentColor' strokeWidth='2' strokeLinejoin='round'>
+            <path d='M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z' />
+          </svg>
+          Projects, Certs, and Resume
+        </button>
+      </div>
 
       {open && (
         <nav
           id='site-menu'
           aria-label='Site'
           // max-h + overflow-y-auto: on short screens (a phone held sideways) the menu scrolls instead of running off the bottom.
-          // 5.5rem = the gap above the button + the button + the gap below it + a little room at the bottom of the screen.
+          // 2.75rem = the gap above the button + the gap below it + a little room at the bottom of the screen;
+          // plus the button's height (2.75rem, times --menu-scale on bigger screens).
           // overscroll-contain: reaching the end of the menu doesn't start scrolling the page behind it.
-          className='mt-2 max-h-[calc(100dvh-5.5rem)] w-[min(340px,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-xl bg-[#11151b]/95 ring-1 ring-[#262b34]
+          // zoom: on big screens the open menu is 1.5x (--menu-panel-scale in globals.css). Zoom also grows the
+          // max height, so the max height is divided by the same number to still end above the bottom of the screen.
+          className='[zoom:var(--menu-panel-scale)] mt-2 max-h-[calc((100dvh_-_2.75rem_-_2.75rem_*_var(--menu-scale))_/_var(--menu-panel-scale))] w-[min(340px,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-xl bg-[#11151b]/95 ring-1 ring-[#262b34]
             shadow-[0_24px_60px_rgb(0_0_0/0.6)] backdrop-blur transition-[opacity,transform] duration-200
             starting:-translate-y-1 starting:opacity-0'
         >
