@@ -1,12 +1,13 @@
 # Portfolio 3: An Interactive 3D Office
 
-My personal portfolio website. Instead of a scrolling page, the homepage is a 3D office room built in [Spline](https://spline.design). Every object in the room opens a different part of the site: the flags, the window, the chessboard, the computer and the frame on the wall.
+My personal portfolio website, live at [christiankarim.dev](https://christiankarim.dev). Instead of a scrolling page, the homepage is a 3D office room built in [Spline](https://spline.design). Every object in the room opens a different part of the site: the flags, the window, the chessboard, the computer and the frame on the wall.
 
 ## What's inside
 
 ### The room (homepage)
 - A low poly office scene that fills one screen, with no scrolling.
 - The room starts dark, lit only by the monitor. Pull the chain on the hanging bulb, open the curtains for daylight, or switch on the desk lamp. Each light changes the mood of the room.
+- A speech bubble from the character by the door hints "Turn on the lights!". It pops away when the bulb goes on or the curtains open, or when you click its X, and comes back whenever the room goes dark again.
 - Objects glow on hover. Clicking one opens its section in a modal, so the 3D scene never reloads.
 - The camera gently follows the mouse and eases back to center. Click-and-drag camera controls are turned off so the view can't get lost.
 
@@ -37,7 +38,14 @@ The resume's text lives in one data file, `app/lib/resume.ts`, separate from the
 The rules come from chess.js and the board from react-chessboard.
 
 ### Menu
-A small menu in the corner links to every section. It's there for quick visitors, keyboard users and screen readers.
+Two buttons sit in the top-left corner, for quick visitors, keyboard users and screen readers:
+- **Menu** opens a list of every section, plus Contact me, GitHub, LinkedIn and my email.
+- **Projects, Certs, and Resume** is a shortcut straight to the computer with the Files window open.
+
+Both buttons grow with the screen width: normal size on phones, up to twice as big on large monitors. The open menu also grows on large monitors, up to 1.5 times. The sizes are set in one place, `--menu-scale` and `--menu-panel-scale` in `app/globals.css`.
+
+### Link preview
+Sharing the site on LinkedIn, in a text message or on Slack shows a card with a picture of the lit room (`app/opengraph-image.png`). The homepage and `/resume` each have their own title and description on the card.
 
 ## Tech stack
 - [Next.js 16](https://nextjs.org) (App Router), React 19, TypeScript
@@ -50,10 +58,12 @@ A small menu in the corner links to every section. It's there for quick visitors
 ```
 app/
   page.tsx               homepage (renders the room)
+  layout.tsx             page title, description and link preview settings
+  opengraph-image.png    the link preview picture
   resume/page.tsx        /resume page
   components/
     Room.tsx             loads the Spline scene and opens modals when objects are clicked
-    SiteMenu.tsx         corner menu
+    SiteMenu.tsx         corner menu and the Projects shortcut button
     ComputerDesktop.tsx  Windows 7 desktop
     ComputerModal.tsx    zoom-into-the-monitor modal
     FilesWindow.tsx      file explorer (projects, resume, certificates)
@@ -91,5 +101,10 @@ Work in progress. Done so far:
 - The Windows 7 computer, the chess bot, the About and Military sections, the resume, and the contact form
 - Phone and tablet support: upright phones can swipe the room sideways and get a hint to turn to landscape
 - Keyboard and screen reader support through the corner menu
+- The "Turn on the lights!" hint bubble
+- A link preview picture for sharing
+- Deployed on Vercel at [christiankarim.dev](https://christiankarim.dev)
 
-Still to come: the outside scene through the door, a link preview image, and deployment on Vercel.
+Still to come: the outside scene through the door.
+
+**Note on the 3D scene:** the room is loaded from Spline's servers. After publishing a new version of the scene in the Spline editor (Export, then Update), the site may also need a newer `@splinetool/runtime` if the editor saved it in a newer file format. The browser console says so when that happens.
