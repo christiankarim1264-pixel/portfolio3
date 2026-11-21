@@ -38,10 +38,10 @@ export const resume: Resume = {
 
   summary:
     'Marine Corps Sergeant and FAA-certified air traffic controller transitioning into software engineering. ' +
-    'Trained in HTML, CSS, JavaScript, React and MySQL, with 5 projects built. Five years of military air traffic ' +
+    'Trained in HTML, CSS, JavaScript, React and MySQL, with five projects built. Five years of military air traffic ' +
     'control, where errors aren’t an option: following strict regulations, making fast decisions under pressure, ' +
     'and training 18 new controllers to full qualification. Brings that same attention to detail to writing and ' +
-    'testing code. Holds Secret security clearance eligibility. Available December 2026.',
+    'testing code. Holds Secret security clearance. Available December 2026.',
 
   skills: [
     { label: 'Languages', items: 'JavaScript (ES6+), TypeScript, HTML5, CSS3, SQL' },

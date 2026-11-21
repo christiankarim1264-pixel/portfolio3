@@ -19,7 +19,7 @@ My personal portfolio website. Instead of a scrolling page, the homepage is a 3D
 | Frame on the wall | Resume |
 
 ### The computer
-Clicking the monitor zooms into a recreated Windows 7 desktop with a working **Files** window. It has folders for Projects (with links to my other sites), my Resume, and my Certifications (React, JavaScript, MySQL, HTML & CSS). You can open each one in a new tab.
+Clicking the monitor zooms into a recreated Windows 7 desktop with a working **Files** window. It has folders for Projects (with links to my other sites), my Resume (the `/resume` page), and my Certifications (React, JavaScript, MySQL, HTML & CSS). You can open each one in a new tab.
 
 ### The resume
 My resume is a real web page, not just a PDF, so it's easy to read on any device: on a phone the text wraps to the screen instead of showing a shrunken letter page, the links work, and screen readers get proper headings and lists.
@@ -86,4 +86,10 @@ Other commands:
 - `npm run lint`: check the code with ESLint
 
 ## Status
-Work in progress. Still to come: mobile tap hints and deployment on Vercel.
+Work in progress. Done so far:
+- The 3D room with its lights, curtains and clickable objects
+- The Windows 7 computer, the chess bot, the About and Military sections, the resume, and the contact form
+- Phone and tablet support: upright phones can swipe the room sideways and get a hint to turn to landscape
+- Keyboard and screen reader support through the corner menu
+
+Still to come: the outside scene through the door, a link preview image, and deployment on Vercel.

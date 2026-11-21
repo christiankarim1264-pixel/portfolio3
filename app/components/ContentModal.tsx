@@ -2,6 +2,7 @@
 import AboutContent from './AboutContent';
 import MilitaryContent from './MilitaryContent';
 import { T } from './contentTheme';
+import { useBackdropClose } from './useBackdropClose';
 import { useDialogFocus } from './useDialogFocus';
 
 // The About / Military pages, shown as a popup over the room.
@@ -18,10 +19,11 @@ type Props = {
 
 export default function ContentModal({ page, onClose, onSwitch }: Props) {
   const dialog = useDialogFocus<HTMLDivElement>();
+  const backdrop = useBackdropClose(onClose);
   return (
     <div
       className='content-backdrop absolute inset-0 z-20 flex items-center justify-center bg-black/60 p-3 sm:p-6'
-      onClick={onClose}
+      {...backdrop}
     >
       {/* the panel: doesn't scroll itself (so the close button stays put); the inner div scrolls */}
       <div
@@ -32,7 +34,6 @@ export default function ContentModal({ page, onClose, onSwitch }: Props) {
         aria-label={page === 'about' ? 'About me' : 'Military'}
         className={`content-panel relative outline-none h-full max-h-[min(900px,94dvh)] w-[min(820px,100%)] overflow-hidden rounded-xl
           border border-[#262b34] shadow-[0_30px_80px_rgb(0_0_0/0.7)] ${T.bg}`}
-        onClick={(e) => e.stopPropagation()}
       >
         {/* key={page}: switching pages makes a fresh scroll box, so the new page starts at the top */}
         <div key={page} className='h-full overflow-y-auto overscroll-contain [scrollbar-color:#3a404b_transparent] [scrollbar-width:thin]'>

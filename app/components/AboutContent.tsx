@@ -40,7 +40,7 @@ export default function AboutContent({ onSwitch }: { onSwitch: () => void }) {
           <h2 className={T.h2}>School</h2>
           <div className={`mt-3 space-y-4 ${T.body}`}>
             <p>
-              I went to Strongsville High School and graduated in 2021. I did one semester at Cuyahoga County Community College before going to boot camp. While in the service, I took classes at Arizona Western College to work towards an associate&apos;s degree.
+              I went to Strongsville High School and graduated in 2021. I did one semester at Cuyahoga Community College before going to boot camp. While in the service, I took classes at Arizona Western College to work towards an associate&apos;s degree.
             </p>
           </div>
         </section>

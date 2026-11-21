@@ -9,6 +9,7 @@ import ContactModal from './ContactModal';
 import ContentModal, { type ContentPage } from './ContentModal';
 import ResumeDocument from './ResumeDocument';
 import SiteMenu, { type MenuSection } from './SiteMenu';
+import { useBackdropClose } from './useBackdropClose';
 import { useDialogFocus } from './useDialogFocus';
 
 
@@ -38,7 +39,10 @@ const COMPUTER_CLOSE_MS = 750;
 // The computer modal: where it zooms from (the click point) and whether it's closing.
 // x/y = the click on the SCREEN (where the monitor flies out from); ox = the same spot measured inside the room,
 // which differs once the room has been scrolled sideways (portrait screens).
-type ComputerState = { x: number; y: number; ox: number; closing: boolean };
+// files = open the Files window (from the menu, which promises "Projects and Certificates"): 0 = no; it goes up by 1
+//   each time the menu asks, so asking again while the computer is already open still brings Files up.
+// id = a new number for every opening, so a fresh opening always gets a fresh desktop (see key= below).
+type ComputerState = { x: number; y: number; ox: number; closing: boolean; files: number; id: number };
 
 export default function Room() {
   const [loaded, setLoaded] = useState(false);
@@ -46,6 +50,9 @@ export default function Room() {
   const [slow, setSlow] = useState(false); // the room hasn't loaded after a while (slow connection / old computer)
   const [resumeOpen, setResumeOpen] = useState(false);
   const [chessOpen, setChessOpen] = useState(false);
+  // has chess been opened yet? After the first time, the game stays on the page (just hidden while closed), so
+  // closing it never loses a game. Until then it isn't there at all, so the bot only downloads if someone plays.
+  const [chessStarted, setChessStarted] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [computer, setComputer] = useState<ComputerState | null>(null);
   const [content, setContent] = useState<ContentPage | null>(null); // About / Military modal
@@ -53,17 +60,27 @@ export default function Room() {
   const lastPointer = useRef<{ x: number; y: number } | null>(null);
   // the box the room scrolls sideways in (only on screens taller than they are wide)
   const scroller = useRef<HTMLDivElement>(null);
+  // counts computer openings (gives each one its own id)
+  const computerOpenings = useRef(0);
 
   // Portrait screens: the room is wider than the screen, so start with it centered on the desk.
-  // Runs again when the room finishes loading and when the phone is turned or the window resized.
+  // Runs again when the room finishes loading and when the WIDTH changes (phone turned, window resized).
+  // Only the width: on iPhones, Safari's bar hiding or showing (scrolling up and down) also counts as a resize,
+  // but only the height changes then, and re-centering would have undone the visitor's swipe.
   useEffect(() => {
     const center = () => {
       const s = scroller.current;
       if (s) s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2;
     };
     center();
-    window.addEventListener('resize', center);
-    return () => window.removeEventListener('resize', center);
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      center();
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, [loaded]);
 
   // Swiping the room sideways. Spline's canvas cancels the browser's own touch scrolling (it wants touches for
@@ -112,13 +129,14 @@ export default function Room() {
 
   // Opens the modal for a section. Used by clicks in the 3D room AND by the menu.
   // `from` = where the computer zoom starts (the click point); none = the middle of the screen.
-  const openSection = useCallback((section: string, from?: { x: number; y: number } | null) => {
-    if (section === 'chess') { setChessOpen(true); return; }
+  const openSection = useCallback((section: string, from?: { x: number; y: number } | null, files = false) => {
+    if (section === 'chess') { setChessOpen(true); setChessStarted(true); return; }
     if (section === 'frame') { setResumeOpen(true); return; }
     if (section === 'contact') { setContactOpen(true); return; }
     if (section === 'computer') {
       const p = from ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-      setComputer({ ...p, ox: p.x + (scroller.current?.scrollLeft ?? 0), closing: false });
+      const id = ++computerOpenings.current;
+      setComputer({ ...p, ox: p.x + (scroller.current?.scrollLeft ?? 0), closing: false, files: files ? 1 : 0, id });
       return;
     }
     // About / Military open as modals, so the room never leaves the page
@@ -133,9 +151,14 @@ export default function Room() {
     setChessOpen(false);
     setContactOpen(false);
     setContent(null);
+    // the computer is already open: keep it as it is (no jump, no new zoom) and just bring up Files
+    if (section === 'computer' && computer && !computer.closing) {
+      setComputer({ ...computer, files: computer.files + 1 });
+      return;
+    }
     setComputer(null);
-    openSection(section);
-  }, [openSection]);
+    openSection(section, null, true); // from the menu, the computer opens with Files already showing
+  }, [openSection, computer]);
 
   useEffect(() => {
     // The scene reports a click on mouse DOWN. If a modal appeared right then, the mouse UP would
@@ -223,7 +246,7 @@ export default function Room() {
 
   const showRoom = loaded && ready;
   const zoomed = !!computer && !computer.closing;
-
+// try h-svh and dvh
   return (
     <div className="relative h-lvh w-full overflow-hidden bg-black pointer-coarse:my-10">
       {/* Screens taller than they are wide (phones held upright): the room keeps the computer's 16:9 shape at full
@@ -248,13 +271,15 @@ export default function Room() {
       </div>
         {computer && (
           <ComputerModal
+            key={computer.id}
             fromX={computer.x - window.innerWidth / 2}
             fromY={computer.y - window.innerHeight / 2}
             closing={computer.closing}
+            filesRequest={computer.files}
             onClose={closeComputer}
           />
         )}
-        {chessOpen && <ChessGame onClose={() => setChessOpen(false)} />}
+        {chessStarted && <ChessGame open={chessOpen} onClose={() => setChessOpen(false)} />}
         {contactOpen && <ContactModal onClose={() => setContactOpen(false)} />}
         {content && <ContentModal page={content} onClose={() => setContent(null)} onSwitch={setContent} />}
         {resumeOpen && <ResumeModal onClose={() => setResumeOpen(false)} />}
@@ -318,9 +343,10 @@ function RotateHint() {
 // screen instead of a shrunken letter page, links work, and it scrolls inside the popup.
 function ResumeModal({ onClose }: { onClose: () => void }) {
   const dialog = useDialogFocus<HTMLDivElement>();
+  const backdrop = useBackdropClose(onClose);
   const bar = 'grid h-10 place-items-center rounded-full text-sm font-semibold shadow-lg transition-colors';
   return (
-    <div className='absolute inset-0 z-20 flex items-center justify-center bg-black/60 p-3 sm:p-6' onClick={onClose}>
+    <div className='absolute inset-0 z-20 flex items-center justify-center bg-black/60 p-3 sm:p-6' {...backdrop}>
       <div
         ref={dialog}
         tabIndex={-1}
@@ -328,7 +354,6 @@ function ResumeModal({ onClose }: { onClose: () => void }) {
         aria-modal='true'
         aria-label='Resume'
         className='flex h-full max-h-[94dvh] w-full max-w-[8.5in] flex-col font-sans outline-none'
-        onClick={(e) => e.stopPropagation()}
       >
         {/* top bar: download + close, above the sheet so they never cover the text */}
         <div className='mb-2 flex shrink-0 items-center justify-end gap-2'>

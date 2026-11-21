@@ -35,14 +35,14 @@ const TIMELINE = [
   {
     title: 'First duty station',
     place: 'Yuma, Arizona',
-    text: 'Working as a controller, where I’ve been ever since.',
+    text: 'Working as an air traffic controller, where I’ve been ever since.',
   },
 ];
 
 const SKILLS = [
   {
-    title: 'Quality assurance in high stakes environments',
-    text: 'As an air traffic controller, there is no room for mistakes. The job is fast paced and high pressure and requires high attention to detail or the consequences could be fatal.',
+    title: 'Quality assurance in high-stakes environments',
+    text: 'As an air traffic controller, there is no room for mistakes. The job is fast-paced, high pressure, and requires high attention to detail or the consequences could be fatal.',
   },
   {
     title: 'Strict adherence to rules and regulations',

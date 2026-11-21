@@ -16,7 +16,8 @@ const ITEMS = [
     {name: 'Barbershop Website', thumb:'/barbershop-website-ss.png', href:'https://barbershop-website-three-inky.vercel.app/'}
   ] },
   { name: "Resume", preview: "/resume-preview.png", files: [
-    {name: 'Resume.pdf', thumb:'/resume-preview.png', href:'/resume.pdf'}
+    // the web version (easier to read on phones); it has its own Download PDF button
+    {name: 'Resume', thumb:'/resume-preview.png', href:'/resume'}
   ] },
   { name: "Certifications", preview: "/react-cert-preview.png", files: [
     {name: 'React Certificate', thumb:'/react-cert-preview.png', href:'/react-cert.pdf'},
@@ -86,7 +87,8 @@ export default function FilesWindow({ onClose }: { onClose: () => void }) {
       <div className="win7 flex justify-end" style={fullscreen ? { zoom: 1.4 } : undefined}>
         <div className="title-bar active bg-none! bg-transparent! border-0! shadow-none! p-0!">
           <div className="title-bar-controls">
-            <button aria-label="Minimize" />
+            {/* there's no taskbar to minimize into, so minimize simply closes the window like X */}
+            <button aria-label="Minimize" onClick={onClose} />
             <button aria-label="Maximize" />
             <button aria-label="Close" onClick={onClose} />
           </div>

@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Installed AI skills (not site code), so lint only checks the site itself:
+    ".agents/**",
+    ".claude/**",
   ]),
 ]);
 

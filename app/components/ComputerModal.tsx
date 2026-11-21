@@ -1,5 +1,6 @@
 'use client';
 import ComputerDesktop from './ComputerDesktop';
+import { useBackdropClose } from './useBackdropClose';
 import { useDialogFocus } from './useDialogFocus';
 
 // The Windows 7 desktop inside a monitor, shown over the room.
@@ -11,15 +12,17 @@ import { useDialogFocus } from './useDialogFocus';
 //
 // fromX / fromY = where you clicked, measured from the CENTER of the screen (px).
 
-type Props = { fromX: number; fromY: number; closing: boolean; onClose: () => void };
+// filesRequest = open the Files window (from the menu): 0 = no; every time it goes up, Files opens (see ComputerDesktop)
+type Props = { fromX: number; fromY: number; closing: boolean; filesRequest?: number; onClose: () => void };
 
-export default function ComputerModal({ fromX, fromY, closing, onClose }: Props) {
+export default function ComputerModal({ fromX, fromY, closing, filesRequest = 0, onClose }: Props) {
   const dialog = useDialogFocus<HTMLDivElement>();
+  const backdrop = useBackdropClose(onClose);
   return (
     <div
       className='computer-backdrop absolute inset-0 z-20 flex items-center justify-center'
       data-closing={closing || undefined}
-      onClick={onClose}
+      {...backdrop}
     >
       <div
         ref={dialog}
@@ -44,7 +47,7 @@ export default function ComputerModal({ fromX, fromY, closing, onClose }: Props)
         >
           {/* the screen */}
           <div className='relative aspect-video overflow-hidden rounded-[3px] bg-black shadow-[0_0_0_2px_#050506]'>
-            <ComputerDesktop />
+            <ComputerDesktop filesRequest={filesRequest} />
             {/* faint glass reflection across the top-left */}
             <div className='pointer-events-none absolute inset-0 z-30 bg-[linear-gradient(115deg,rgb(255_255_255/0.07)_0%,transparent_30%)]' />
           </div>

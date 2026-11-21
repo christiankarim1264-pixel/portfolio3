@@ -117,26 +117,29 @@ export function encodePlanes(history: string[]): Float32Array {
 
 // A real move (like "e7e5" for black) -> its name in the network's view (mirrored for black,
 // castling written as king-to-rook, knight promotion without a letter).
-function toNetworkMove(uci: string, black: boolean): string {
+// castle: 'k' / 'q' when the move IS kingside / queenside castling. It has to be told: the text alone can't say,
+// because a rook on e1 moving to g1 is also written "e1g1" (and must NOT become "e1h1").
+function toNetworkMove(uci: string, black: boolean, castle?: 'k' | 'q'): string {
   let m = uci;
-  if (m === 'e1g1' || m === 'e8g8') m = m.slice(0, 2) + 'h' + m[3];
-  if (m === 'e1c1' || m === 'e8c8') m = m.slice(0, 2) + 'a' + m[3];
+  if (castle === 'k') m = m.slice(0, 2) + 'h' + m[3];
+  if (castle === 'q') m = m.slice(0, 2) + 'a' + m[3];
   if (m.length === 5 && m[4] === 'n') m = m.slice(0, 4);
   if (black) m = m[0] + (9 - Number(m[1])) + m[2] + (9 - Number(m[3])) + m.slice(4);
   return m;
 }
 
 export type MoveChance = { uci: string; p: number };
+/** A legal move: UCI text ("e2e4", "e7e8q", castling as "e1g1") + whether it's castling ('k' / 'q'). */
+export type LegalMove = { uci: string; castle?: 'k' | 'q' };
 
 /**
  * Turns the network's 1858 raw scores into chances for the legal moves only.
- * legalUci = legal moves in UCI form ("e2e4", "e7e8q", castling as "e1g1").
- * Castling must only be passed when it's actually legal (chess.js does this).
+ * legal = the legal moves (chess.js gives them, castling marked by its move flags).
  * Returns moves sorted from most to least likely; chances add up to 1.
  */
-export function policyToMoves(scores: Float32Array, legalUci: string[], black: boolean): MoveChance[] {
-  const raw = legalUci.map((uci) => {
-    const idx = POLICY_INDEX.get(toNetworkMove(uci, black));
+export function policyToMoves(scores: Float32Array, legal: LegalMove[], black: boolean): MoveChance[] {
+  const raw = legal.map(({ uci, castle }) => {
+    const idx = POLICY_INDEX.get(toNetworkMove(uci, black, castle));
     return { uci, s: idx === undefined ? -Infinity : scores[idx] };
   });
   const max = Math.max(...raw.map((m) => m.s));

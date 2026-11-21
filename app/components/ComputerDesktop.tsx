@@ -15,8 +15,16 @@ import { useState } from "react";
 //   @max-xl:  = screen under 576px wide (phones)                   -> small sizes
 //   (576, not 512: on a sideways iPhone the screen is ~470px with Safari's bar showing and ~550px with it hidden,
 //    so the line has to sit above both or the sizes jump when the bar hides)
-export default function ComputerDesktop() {
-  const [filesOpen, setFilesOpen] = useState(false);
+// filesRequest (prop) = the menu asking for the Files window: 0 = no. Above 0 when the desktop first appears = start
+// with Files open. If it goes up while the desktop is already showing (the menu asked again), Files opens then too.
+export default function ComputerDesktop({ filesRequest = 0 }: { filesRequest?: number }) {
+  const [filesOpen, setFilesOpen] = useState(filesRequest > 0);
+  // React's way to react to a prop CHANGING: remember the last value seen, and when it differs, update during render
+  const [seenRequest, setSeenRequest] = useState(filesRequest);
+  if (filesRequest !== seenRequest) {
+    setSeenRequest(filesRequest);
+    setFilesOpen(true);
+  }
   return (
     <div className='relative isolate h-full w-full overflow-hidden [container-type:size]'>
       <Banner/>

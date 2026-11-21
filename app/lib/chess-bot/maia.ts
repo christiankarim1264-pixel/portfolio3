@@ -34,7 +34,11 @@ export async function getMaiaMoves(game: Chess): Promise<MoveChance[]> {
   const history = [...game.history({ verbose: true }).map((m) => m.before), game.fen()];
   const input = new ort.Tensor('float32', encodePlanes(history), [1, 112, 8, 8]);
   const output = await session.run({ '/input/planes': input });
-  const legal = game.moves({ verbose: true }).map((m) => m.lan);
+  // chess.js marks castling in each move's flags: 'k' = kingside, 'q' = queenside
+  const legal = game.moves({ verbose: true }).map((m) => ({
+    uci: m.lan,
+    castle: m.flags.includes('k') ? ('k' as const) : m.flags.includes('q') ? ('q' as const) : undefined,
+  }));
   return policyToMoves(output['/output/policy'].data as Float32Array, legal, game.turn() === 'b');
 }
 

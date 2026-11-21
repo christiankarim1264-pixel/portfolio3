@@ -5,9 +5,23 @@ import ResumeDocument from '../components/ResumeDocument';
 // /resume: the resume as its own page, a direct link to send recruiters (christiankarim.dev/resume).
 // Same component and text as the resume popup in the room, so both always match.
 
+const title = 'Resume | Christian Karim';
+const description = 'Resume of Christian Karim, full-stack software engineer and U.S. Marine Corps veteran.';
+const image = {
+  url: '/opengraph-image.png',
+  width: 1200,
+  height: 630,
+  alt: 'A cartoon 3D office with a desk, computer and chessboard, crossed Ohio and Marine Corps flags, and a window looking out at an air traffic control tower',
+};
+
 export const metadata: Metadata = {
-  title: 'Resume | Christian Karim',
-  description: 'Resume of Christian Karim, full-stack software engineer and U.S. Marine Corps veteran.',
+  title,
+  description,
+  // without these, a shared /resume link would show the homepage's title and description on its preview card
+  // Setting openGraph here replaces the layout's whole card, picture included, so the room picture
+  // (app/opengraph-image.png) is named again here.
+  openGraph: { title, description, url: '/resume', type: 'website', siteName: 'Christian Karim', images: [image] },
+  twitter: { card: 'summary_large_image', title, description, images: [image] },
 };
 
 const button =

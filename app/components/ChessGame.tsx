@@ -6,6 +6,7 @@ import { Chess } from 'chess.js';
 import { Chessboard, type PieceDropHandlerArgs, type PieceHandlerArgs } from 'react-chessboard';
 import { getBotMove, preloadBot } from '../lib/chess-bot/bot';
 import { ChessComLogo, UsChessLogo } from './ChessLogos';
+import { useBackdropClose } from './useBackdropClose';
 import { useDialogFocus } from './useDialogFocus';
 
 // Which frame to show: true = CSS wood (globals.css), false = the PNG image
@@ -17,7 +18,10 @@ const THINK_MAX_MS = 1300;
 
 type Color = 'white' | 'black';
 
-export default function ChessGame({ onClose }: { onClose: () => void }) {
+// `open`: once opened, the game stays on the page and closing only HIDES it (Room.tsx), so a closed popup (Escape,
+// the X, a click outside) keeps the game going: reopening shows the same board. If the bot was mid-"thought", its
+// move still lands while hidden.
+export default function ChessGame({ open, onClose }: { open: boolean; onClose: () => void }) {
   // ② HOOKS: first thing inside the function
   const [game] = useState(() => new Chess());         // the rules + the real game (same object all game long)
   const [fen, setFen] = useState(() => game.fen());   // a copy of the position; changing it redraws the board
@@ -28,10 +32,12 @@ export default function ChessGame({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [resigned, setResigned] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false); // first click asks "Sure?"
-  // Goes up by 1 on every new game and when the modal closes. A bot move that finishes
-  // "thinking" after that belongs to an old game, so it gets thrown away.
+  // Goes up by 1 on every new game, on resign, and if the game is removed from the page. A bot move that
+  // finishes "thinking" after that belongs to an old game, so it gets thrown away. (Closing the popup only
+  // hides it, so that doesn't count: the bot's move still lands.)
   const gameId = useRef(0);
-  const dialog = useDialogFocus<HTMLDivElement>();
+  const dialog = useDialogFocus<HTMLDivElement>(open);
+  const backdrop = useBackdropClose(onClose);
 
   useEffect(() => {
     preloadBot(); // start downloading the model + book as soon as the modal opens
@@ -152,11 +158,14 @@ export default function ChessGame({ onClose }: { onClose: () => void }) {
 
   // ④ RETURN: only JSX (what shows on screen)
   return (
-    <div className='absolute inset-0 bg-black/60 flex items-center justify-center'
-        onClick={() => onClose()}>
+    // z-20 like the other popups (without it, the "turn to landscape" banner drew on top).
+    // Closed = `invisible` (visibility: hidden), NOT `hidden` (display: none): it can't be seen, clicked, tabbed into or
+    // read by screen readers either way, but `invisible` keeps its size. With display: none the board is 0px wide, and
+    // when the bot's move landed while closed, the board crashed trying to animate it ("Square width not found").
+    <div className={`absolute inset-0 z-20 bg-black/60 flex items-center justify-center ${open ? '' : 'invisible'}`}
+        {...backdrop}>
           <div ref={dialog} tabIndex={-1} role='dialog' aria-modal='true' aria-label='Play chess against my bot'
-          className='@container relative w-[min(1200px,92vw,calc(92dvh-3rem))] drop-shadow-2xl outline-none'
-          onClick={(e) => e.stopPropagation()}>
+          className='@container relative w-[min(1200px,92vw,calc(92dvh-3rem))] drop-shadow-2xl outline-none'>
         <div className='relative'>
           {USE_CSS_FRAME ? (
             <div className='wood-frame'>
@@ -185,7 +194,7 @@ export default function ChessGame({ onClose }: { onClose: () => void }) {
                   <p className='text-xl @lg:text-2xl @3xl:text-4xl font-bold'>Can you beat me?</p>
                   {/* the least important line, so phones skip it */}
                   <p className='hidden @lg:block max-w-sm @3xl:max-w-xl text-center text-sm @3xl:text-xl text-white/80'>
-                    This bot was programmed in Maia Chess to play my openings at my strength.
+                    This bot was made using Maia Chess to play my openings at my strength.
                   </p>
                   <div className='flex gap-2 @lg:gap-3 @3xl:gap-4'>
                     <button className={buttonClass} onClick={() => startGame('white')}>Play white</button>

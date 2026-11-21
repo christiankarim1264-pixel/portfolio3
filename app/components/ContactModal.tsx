@@ -1,6 +1,7 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import { T } from './contentTheme';
+import { useBackdropClose } from './useBackdropClose';
 import { useDialogFocus } from './useDialogFocus';
 
 // The contact form, shown as a popup over the room.
@@ -28,6 +29,7 @@ export default function ContactModal({ onClose }: { onClose: () => void }) {
   const [status, setStatus] = useState<Status>('idle');
   const [draft, setDraft] = useState<Draft>(savedDraft);
   const dialog = useDialogFocus<HTMLDivElement>();
+  const backdrop = useBackdropClose(onClose);
 
   // every keystroke updates both the form and the saved copy
   const change = (field: keyof Draft) => (e: { target: { value: string } }) => {
@@ -59,7 +61,7 @@ export default function ContactModal({ onClose }: { onClose: () => void }) {
   return (
     <div
       className='content-backdrop absolute inset-0 z-20 flex items-center justify-center bg-black/60 p-3 sm:p-6'
-      onClick={onClose}
+      {...backdrop}
     >
       <div
         ref={dialog}
@@ -69,7 +71,6 @@ export default function ContactModal({ onClose }: { onClose: () => void }) {
         aria-label='Contact me'
         className={`content-panel relative outline-none max-h-[94dvh] w-[min(560px,100%)] overflow-y-auto rounded-xl
           border border-[#262b34] px-6 py-10 font-sans shadow-[0_30px_80px_rgb(0_0_0/0.7)] sm:px-10 ${T.bg}`}
-        onClick={(e) => e.stopPropagation()}
       >
         <p className={T.eyebrow}>Contact</p>
         <h2 className='mt-2 text-3xl font-bold tracking-tight text-[#f3ece1]'>Send me a message</h2>
