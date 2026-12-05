@@ -26,6 +26,17 @@ function removeCameraControls(app: Application) {
   controls.orbitControls = undefined;
 }
 
+// The room is drawn with WebGPU, which builds its shaders in the background, a little at a time. Until a shader is
+// built, objects keep their old lighting, so a room shown too early flickers while it catches up (seen on a laptop:
+// 5-10 s of flickering lights). This reads the runtime's own counter of shaders still waiting to be built.
+// It's internal to Spline (not in its typings), so everything is optional: if it's missing, nothing waits.
+// (The runtime also has a faster "burst" building mode, but tested here it made loading 3x slower, so it stays off.)
+type CompileStats = { queued: number; pipelines: number };
+const shadersPending = (app: Application) => {
+  const s = (app as unknown as { _renderer?: { info?: { asyncCompilation?: CompileStats } } })._renderer?.info?.asyncCompilation;
+  return s ? s.queued + s.pipelines : 0;
+};
+
 // Which content modal each clickable object opens (the section name comes from the Spline scene)
 //   military = Marine Corps flag + ATC tower,  ohio = Ohio flag
 const CONTENT: Record<string, ContentPage> = {
@@ -46,8 +57,13 @@ type ComputerState = { x: number; y: number; ox: number; closing: boolean; files
 
 export default function Room() {
   const [loaded, setLoaded] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(false); // the scene script finished its light warm-up
+  const [compiled, setCompiled] = useState(false); // ...and the GPU has built every shader it asked for
+  const app = useRef<Application | null>(null);
   const [slow, setSlow] = useState(false); // the room hasn't loaded after a while (slow connection / old computer)
+  // can this browser draw the room? null = still asking (a fraction of a second); the room only starts loading on true
+  const [webGpu, setWebGpu] = useState<boolean | null>(null);
+  const noWebGpu = webGpu === false;
   const [resumeOpen, setResumeOpen] = useState(false);
   const [chessOpen, setChessOpen] = useState(false);
   // has chess been opened yet? After the first time, the game stays on the page (just hidden while closed), so
@@ -213,16 +229,55 @@ export default function Room() {
       }
     };
     window.addEventListener('message', onMessage);
-    const fallback = setTimeout(() => setReady(true), 8000);
     return () => {
       window.removeEventListener('message', onMessage);
       window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('pointerup', release, true);
       window.removeEventListener('pointercancel', release, true);
-      clearTimeout(fallback);
       clearTimeout(safety);
     };
   }, [openSection]);
+
+  // In case the scene's "ready" message never comes (its script failed), show the room anyway. The clock starts once
+  // the scene file has downloaded, so a slow connection doesn't use up the warm-up's time.
+  useEffect(() => {
+    if (!loaded) return;
+    const fallback = setTimeout(() => setReady(true), 12000);
+    return () => clearTimeout(fallback);
+  }, [loaded]);
+
+  // After the warm-up, wait until no shaders are left to build (checked 3 times in a row, so a gap between two
+  // batches doesn't count as done). Capped at 12 s so a stuck counter can never keep the loading screen up.
+  useEffect(() => {
+    if (!loaded || !ready || compiled) return;
+    const a = app.current;
+    let calm = 0;
+    const started = performance.now();
+    const timer = setInterval(() => {
+      calm = a && shadersPending(a) > 0 ? 0 : calm + 1;
+      if (calm >= 3 || performance.now() - started > 12000) setCompiled(true);
+    }, 100);
+    return () => clearInterval(timer);
+  }, [loaded, ready, compiled]);
+
+  // The room is showing: tell the scene (its hint bubble waits for this)
+  useEffect(() => {
+    if (compiled) window.postMessage({ type: 'portfolio-shown' }, '*');
+  }, [compiled]);
+
+  // The room is exported "WebGPU only" (with WebGL it draws as a blank white screen). Browsers without WebGPU would sit
+  // on "Loading…" and then get Spline's small error text, so ask the browser up front: if it has no WebGPU, skip the
+  // room (no download) and say right away that the menu has everything.
+  useEffect(() => {
+    let cancelled = false;
+    const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu;
+    (async () => {
+      let supported = false;
+      try { supported = !!gpu && !!(await gpu.requestAdapter()); } catch { /* treated as unsupported */ }
+      if (!cancelled) setWebGpu(supported);
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   // If the room still isn't showing after 20 s, tell the visitor the menu works without it
   useEffect(() => {
@@ -244,7 +299,7 @@ export default function Room() {
     return () => window.removeEventListener('keydown', onKey);
   }, [closeComputer]);
 
-  const showRoom = loaded && ready;
+  const showRoom = loaded && ready && compiled;
   const zoomed = !!computer && !computer.closing;
 // try h-svh and dvh
   return (
@@ -266,7 +321,13 @@ export default function Room() {
           data-zoomed={zoomed || undefined}
           style={computer ? { transformOrigin: `${computer.ox}px ${computer.y}px` } : undefined}
         >
-          <Spline scene={SCENE_URL} onLoad={(app) => { removeCameraControls(app); setLoaded(true); }} />
+          {webGpu && (
+            <Spline scene={SCENE_URL} onLoad={(a) => {
+              removeCameraControls(a);
+              app.current = a;
+              setLoaded(true);
+            }} />
+          )}
         </div>
       </div>
         {computer && (
@@ -283,7 +344,15 @@ export default function Room() {
         {contactOpen && <ContactModal onClose={() => setContactOpen(false)} />}
         {content && <ContentModal page={content} onClose={() => setContent(null)} onSwitch={setContent} />}
         {resumeOpen && <ResumeModal onClose={() => setResumeOpen(false)} />}
-      {!showRoom && (
+      {noWebGpu ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-white">
+          <p>Your browser can&apos;t show the 3D room.</p>
+          <p className="max-w-sm text-sm text-white/70">
+            Everything is still here: open the Menu in the top-left corner to explore. The room works in a current
+            version of Chrome, Edge, Safari or Firefox.
+          </p>
+        </div>
+      ) : !showRoom && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-white">
           <p>Loading…</p>
           {slow && (
