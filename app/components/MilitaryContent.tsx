@@ -35,7 +35,7 @@ const TIMELINE = [
   {
     title: 'First duty station',
     place: 'Yuma, Arizona',
-    text: 'Working as an air traffic controller, where I’ve been ever since.',
+    text: 'Working as an air traffic controller, where I spent the rest of my five-year contract.',
   },
 ];
 
@@ -54,7 +54,7 @@ const SKILLS = [
   },
   {
     title: 'Leadership',
-    text: 'As a Sergeant, I train and look out for the junior Marines under my charge. Every leader must be a good follower!',
+    text: 'As a Sergeant, I trained and looked out for the junior Marines under my charge. Every leader must be a good follower!',
   },
 ];
 

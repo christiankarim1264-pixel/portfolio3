@@ -7,7 +7,7 @@ import { CrossLink, Facts, T } from './contentTheme';
 const FACTS = [
   { label: 'Hometown', value: 'Cleveland, Ohio' },
   { label: 'High school', value: 'Strongsville, class of 2021' },
-  { label: 'Now', value: 'Sergeant, U.S. Marine Corps' },
+  { label: 'Now', value: 'Full-Stack Software Engineer · U.S. Marine Corps Veteran' },
 ];
 
 // onSwitch: given when shown in a modal; the Military link then swaps modals instead of leaving the room
@@ -49,8 +49,7 @@ export default function AboutContent({ onSwitch }: { onSwitch: () => void }) {
           <h2 className={T.h2}>The Marines</h2>
           <div className={`mt-3 space-y-4 ${T.body}`}>
             <p>
-              I shipped out to boot camp at Parris Island in January 2022. Today I&apos;m
-              a Sergeant working as an air traffic controller in Yuma, Arizona.
+              I shipped out to boot camp at Parris Island in January 2022. I was honorably discharged as a Sergeant in December 2026.
             </p>
             <p>
               <CrossLink onClick={onSwitch}>More about my time in the Marines →</CrossLink>
