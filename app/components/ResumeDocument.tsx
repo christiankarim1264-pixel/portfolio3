@@ -11,15 +11,16 @@ import { resume, type ResumeLink } from '../lib/resume';
 // Sizes: on a computer the sheet is letter-page width (8.5in) with page-like margins; on narrow screens the margins
 // shrink (clamp) so the text gets the room.
 
-const DOT = ' · ';
+const BAR = ' | ';
 
 const link = 'text-[#2563a8] underline decoration-[#2563a8]/40 underline-offset-2 hover:decoration-[#2563a8]';
+const bold = 'font-semibold text-[#1a1a1a]';
 
-// a list of items with " · " between them (strings or links)
-function Dotted({ items }: { items: ReactNode[] }) {
+// a list of items with " | " between them (strings or links)
+function Separated({ items }: { items: ReactNode[] }) {
   return items.map((item, i) => (
     <Fragment key={i}>
-      {i > 0 && DOT}
+      {i > 0 && BAR}
       {item}
     </Fragment>
   ));
@@ -41,6 +42,30 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+// a two-column table (Category | Skills, Certification | Expires). Header row in bold, thin lines between rows.
+// firstWidth: width of the left column (the right one gets the rest)
+function Table({ head, rows, firstWidth }: { head: [string, string]; rows: [string, string][]; firstWidth: string }) {
+  const cell = 'border-b border-[#e2e2e2] py-1.5 pr-4 align-top';
+  return (
+    <table className='w-full border-collapse text-left'>
+      <thead>
+        <tr>
+          <th className={`${cell} ${bold} border-[#1a1a1a]/30`}>{head[0]}</th>
+          <th className={`${cell} ${bold} border-[#1a1a1a]/30`}>{head[1]}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([a, b]) => (
+          <tr key={a}>
+            <td className={`${cell} ${firstWidth} font-medium text-[#1a1a1a]`}>{a}</td>
+            <td className={cell}>{b}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 const Bullets = ({ items }: { items: string[] }) => (
   <ul className='mt-1.5 list-disc space-y-1 pl-5 marker:text-[#1a1a1a]'>
     {items.map((b) => <li key={b}>{b}</li>)}
@@ -57,72 +82,54 @@ export default function ResumeDocument() {
       <header>
         <h1 className='font-serif text-[2rem] leading-tight text-[#1a1a1a] sm:text-[2.3rem]'>{r.name}</h1>
         <p className='mt-2'>
-          <Dotted items={r.headline.map((h, i) => (i === 0 ? <strong key={h} className='font-semibold text-[#1a1a1a]'>{h}</strong> : h))} />
-        </p>
-        <p className='mt-1'>
-          <Dotted items={[...r.contact.text, ...Links({ links: r.contact.links })]} />
+          <Separated items={[...r.contact.text, ...Links({ links: r.contact.links })]} />
         </p>
       </header>
 
-      <Section title='Summary'>
+      <Section title='Experience Summary'>
         <p>{r.summary}</p>
       </Section>
 
-      <Section title='Technical Skills'>
-        <ul className='list-disc space-y-1 pl-5 marker:text-[#1a1a1a]'>
-          {r.skills.map((s) => (
-            <li key={s.label}>
-              <strong className='font-semibold text-[#1a1a1a]'>{s.label}:</strong> {s.items}
-            </li>
-          ))}
+      <Section title='Skills / Attributes'>
+        {/* short words, so they sit in columns instead of one long list */}
+        <ul className='grid list-disc grid-cols-2 gap-x-6 gap-y-1 pl-5 marker:text-[#1a1a1a] sm:grid-cols-3'>
+          {r.attributes.map((a) => <li key={a}>{a}</li>)}
         </ul>
+        <div className='mt-5'>
+          <Table head={['Category', 'Skills']} rows={r.skills.map((s) => [s.label, s.items])} firstWidth='w-[38%]' />
+        </div>
       </Section>
 
-      <Section title='Live Projects'>
-        <div className='space-y-4'>
-          {r.projects.map((p) => (
-            <div key={p.name}>
-              <p>
-                <strong className='font-semibold text-[#1a1a1a]'>{p.name}</strong> {'—'} {p.tech}
-                {DOT}
-                <Dotted items={Links({ links: p.links })} />
+      <Section title='Work Experience'>
+        <div className='space-y-6'>
+          {r.experience.map((e) => (
+            <div key={e.title}>
+              <h3 className={bold}>
+                {e.title} {'—'} {e.organization}
+              </h3>
+              <p className='italic text-[#555]'>
+                {e.place}
+                {BAR}
+                {/* a date range never splits across two lines */}
+                <span className='whitespace-nowrap'>{e.dates}</span>
               </p>
-              <Bullets items={p.bullets} />
+              <p className='mt-1.5'>{e.intro}</p>
+              <Bullets items={e.bullets} />
             </div>
           ))}
         </div>
       </Section>
 
-      <Section title='Experience'>
-        {r.experience.map((e) => (
-          <div key={e.title}>
-            <p>
-              <strong className='font-semibold text-[#1a1a1a]'>{e.title}</strong> {'—'} {e.organization}
-              {DOT}
-              {/* a date range never splits across two lines */}
-              <span className='whitespace-nowrap'>{e.dates}</span>
-            </p>
-            <Bullets items={e.bullets} />
-          </div>
-        ))}
-      </Section>
-
-      <Section title='Education'>
-        <p>
-          {r.education.schools.map((s, i) => (
-            <Fragment key={s.name}>
-              {i > 0 && ' and '}
-              <strong className='font-semibold text-[#1a1a1a]'>{s.name}</strong> ({s.place})
-            </Fragment>
-          ))}{' '}
-          {'—'} {r.education.details}
-        </p>
-      </Section>
-
       <Section title='Certifications'>
-        <ul className='list-disc space-y-1 pl-5 marker:text-[#1a1a1a]'>
-          {r.certifications.map((c) => <li key={c}>{c}</li>)}
-        </ul>
+        <Table head={['Certification', 'Expires']} rows={r.certifications.map((c) => [c.name, c.expires])} firstWidth='w-[80%]' />
+      </Section>
+
+      <Section title='Technologies'>
+        {r.technologies.map((t) => (
+          <p key={t.label}>
+            <strong className={bold}>{t.label}:</strong> {t.items}
+          </p>
+        ))}
       </Section>
     </article>
   );
